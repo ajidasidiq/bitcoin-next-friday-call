@@ -17,10 +17,36 @@ ENTRY = (
 )
 
 
+def check_entry(line: str) -> str:
+    """Return the entry line unchanged, or fail loudly if it is unusable.
+
+    The gate accepts plain UTF-8 text between one and 160 characters.
+    Checking here means a future edit that breaks that window surfaces
+    as an explicit error instead of a silently invalid submission.
+    """
+    if not isinstance(line, str):
+        raise TypeError("entry must be text, not %s" % type(line).__name__)
+    if "\x00" in line:
+        raise ValueError("entry must not contain NUL bytes")
+    try:
+        line.encode("utf-8")
+    except UnicodeEncodeError as exc:
+        raise ValueError("entry is not encodable as UTF-8") from exc
+    if not 1 <= len(line) <= 160:
+        raise ValueError(
+            "entry length %d is outside the allowed 1-160 characters"
+            % len(line)
+        )
+    if not line.strip():
+        raise ValueError("entry must contain visible text, not only spaces")
+    return line
+
+
 def main() -> None:
+    line = check_entry(ENTRY)
     output_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
     output_dir.mkdir(parents=True, exist_ok=True)
-    (output_dir / "entry.txt").write_text(ENTRY, encoding="utf-8")
+    (output_dir / "entry.txt").write_text(line, encoding="utf-8")
 
 
 if __name__ == "__main__":
